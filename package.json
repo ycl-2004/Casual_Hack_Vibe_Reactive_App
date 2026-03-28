@@ -1,0 +1,9 @@
+{
+  "name": "reactive-stop-order-mvp",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/demos/uniswap-v2-stop-order/frontend/*.test.js",
+    "start:ui": "node src/demos/uniswap-v2-stop-order/frontend/local-control-server.js"
+  }
+}

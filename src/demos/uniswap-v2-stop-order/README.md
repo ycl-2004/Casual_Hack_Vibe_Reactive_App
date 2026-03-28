@@ -2,148 +2,126 @@
 
 ## Overview
 
-The **Uniswap V2 Stop Order Demo** implements a reactive smart contract that monitors `Sync` events in a Uniswap V2 liquidity pool. When the exchange rate reaches a predefined threshold, the contract automatically executes asset sales. This demo extends the principles introduced in the [Reactive Network Demo](https://github.com/Reactive-Network/reactive-smart-contract-demos/tree/main/src/demos/basic), which provides an introduction to building reactive smart contracts that respond to real-time events.
+This version of the demo is an upgrade-ready MVP for one active stop-loss order on Ethereum Sepolia + Reactive Lasna.
+
+The key improvement over the original demo is explicit lifecycle tracking:
+
+- callback contract stores one order and emits structured lifecycle events
+- reactive contract tracks the same order through `Armed`, `Triggered`, `Executed`, `Failed`, or `Cancelled`
+- callback-side business failures become observable failure events instead of opaque reverts
+
+That gives the hackathon submission a cleaner proof story while keeping the feature scope intentionally small.
 
 ## Contracts
 
-**Token Contract**: [UniswapDemoToken](https://github.com/Reactive-Network/reactive-smart-contract-demos/blob/main/src/demos/uniswap-v2-stop-order/UniswapDemoToken.sol) is a basic ERC-20 token with 100 tokens minted to the deployer's address. It provides integration points for Uniswap swaps.
+**Reactive Contract**: [UniswapDemoStopOrderReactive](./UniswapDemoStopOrderReactive.sol) now takes the concrete order parameters in its constructor, subscribes to one pair's `Sync` logs plus the callback contract's lifecycle events, and emits `Callback` when the threshold is crossed. This follows Reactive's dual-state model more closely: the ReactVM instance starts with the same order config as the Reactive Network instance instead of relying on a later admin write.
 
-**Reactive Contract**: [UniswapDemoStopOrderReactive](https://github.com/Reactive-Network/reactive-smart-contract-demos/blob/main/src/demos/uniswap-v2-stop-order/UniswapDemoStopOrderReactive.sol) subscribes to a Uniswap V2 pair’s `Sync` events via `UNISWAP_V2_SYNC_TOPIC_0` and a stop-order contract’s events via `STOP_ORDER_STOP_TOPIC_0` on Ethereum Sepolia. It continuously monitors the pair’s reserves. If the reserves drop below a specified threshold, it triggers a stop order by emitting a `Callback` event containing the necessary parameters. The stop order’s corresponding event confirms execution, after which the contract marks the process as complete. This contract demonstrates a simple reactive approach to automated stop-order logic on Uniswap V2 pairs.
+**Callback Contract**: [UniswapDemoStopOrderCallback](./UniswapDemoStopOrderCallback.sol) stores one stop-loss order, validates allowance and balance, re-checks price on execution, performs the swap, and emits either `StopOrderExecuted` or `StopOrderExecutionFailed`.
 
-**Origin/Destination Chain Contract**: [UniswapDemoStopOrderCallback](https://github.com/Reactive-Network/reactive-smart-contract-demos/blob/main/src/demos/uniswap-v2-stop-order/UniswapDemoStopOrderCallback.sol) processes stop orders. When the Reactive Network triggers the callback, the contract verifies the caller, checks the exchange rate and token balance, and performs the token swap through the Uniswap V2 router, transferring the swapped tokens back to the client. After execution, the contract emits a `Stop` event, signaling the reactive contract to conclude. The stateless callback contract can be used across multiple reactive stop orders with the same router.
+**Minimal Frontend**: [frontend/](./frontend) provides a static control panel for connect, approve, create-order, refresh-state, tx-link capture, and delivery observability across `pair Sync -> reactive trigger -> callback execution`.
 
-## Further Considerations
+## Order States
 
-The demo showcases essential stop order functionality but can be improved with:
+- Callback order states: `Created`, `Triggered`, `Executed`, `Failed`, `Cancelled`
+- Reactive tracked states: `Armed`, `Triggered`, `Executed`, `Failed`, `Cancelled`
+- Failure reasons: `PriceNotMet`, `InsufficientAllowance`, `InsufficientBalance`, `SwapFailed`, `InvalidState`, `MissingOrder`
 
-- **Dynamic Event Subscriptions:** Supporting multiple orders and flexible event handling.
-- **Sanity Checks and Retry Policies:** Adding error handling and retry mechanisms.
-- **Support for Arbitrary Routers and DEXes:** Extending functionality to work with various routers and decentralized exchanges.
-- **Improved Data Flow:** Refining interactions between reactive and destination chain contracts for better reliability.
-
-## Deployment & Testing
-
-### Environment Variables
-
-Before proceeding further, configure these environment variables:
-
-* `DESTINATION_RPC` — RPC URL for the destination chain, (see [Chainlist](https://chainlist.org)).
-* `DESTINATION_PRIVATE_KEY` — Private key for signing transactions on the destination chain.
-* `REACTIVE_RPC` — RPC URL for the Reactive Network (see [Reactive Docs](https://dev.reactive.network/reactive-mainnet)).
-* `REACTIVE_PRIVATE_KEY` — Private key for signing transactions on the Reactive Network.
-* `DESTINATION_CALLBACK_PROXY_ADDR` — The service address on the destination chain (see [Reactive Docs](https://dev.reactive.network/origins-and-destinations#callback-proxy-address)).
-* `CLIENT_WALLET` — Deployer's EOA wallet address
-
-> ℹ️ **Reactive Faucet on Sepolia**
->
-> To receive testnet REACT, send SepETH to the Reactive faucet contract on Ethereum Sepolia: `0x9b9BB25f1A81078C544C829c5EB7822d747Cf434`. The factor is 1/100, meaning you get 100 REACT for every 1 SepETH sent.
->
-> **Important**: Do not send more than 5 SepETH per request, as doing so will cause you to lose the excess amount without receiving any additional REACT. The maximum that should be sent in a single transaction is 5 SepETH, which will yield 500 REACT.
-
-> ⚠️ **Broadcast Error**
-> 
-> If you see the following message: `error: unexpected argument '--broadcast' found`, it means your Foundry version (or local setup) does not support the `--broadcast` flag for `forge create`. Simply remove `--broadcast` from your command and re-run it.
-
-### Step 1 — Test Tokens and Liquidity Pool
-
-To test live, you'll need testnet tokens and a Uniswap V2 liquidity pool. Use pre-existing tokens or deploy your own.
+## Tests
 
 ```bash
-export TK1=0x2AFDE4A3Bca17E830c476c568014E595EA916a04
-export TK2=0x7EB2Ad352369bb6EDEb84D110657f2e40c912c95
+FOUNDRY_OFFLINE=true forge test --match-path test/demos/uniswap-v2-stop-order/UniswapStopOrderCallback.t.sol
+FOUNDRY_OFFLINE=true forge test --match-path test/demos/uniswap-v2-stop-order/UniswapStopOrderReactive.t.sol
 ```
 
-To deploy ERC-20 tokens (if needed), provide a token name and symbol as constructor arguments. Each token mints 100 units to the deployer:
+Covered cases:
+
+- explicit order creation state
+- below-threshold sync triggers callback
+- above-threshold sync does not trigger
+- repeated qualifying sync does not double-trigger
+- missing allowance records failure
+- price recovery before execution records failure
+- unauthorized callback entrypoint still reverts
+
+## Observability Console
+
+The operator console now separates delivery diagnosis from swap prediction:
+
+- **Prediction semantics** show three independent readings:
+  - trigger condition: `already satisfied`, `crosses threshold`, or `not yet satisfied`
+  - threshold direction: `moving deeper below`, `moving toward threshold`, `moving away from threshold`, or `holding`
+  - pool balance tendency: `toward balance`, `away from balance`, or `holding balance`
+- **Subscription observability** shows the latest block seen at each stage:
+  - latest pair `Sync`
+  - latest reactive event
+  - latest `StopOrderTriggerAttempted`
+  - latest callback execution event
+- **Delivery health states** are automation-ready and intentionally machine-readable:
+  - `healthy`
+  - `paused_by_debt`
+  - `qualifying_sync_without_trigger`
+  - `callback_not_reached`
+
+## Recovery Policy
+
+Use the diagnostics in this order:
+
+- If Reactive debt exceeds balance, fund the Reactive contract and run `coverDebt()` before trusting new delivery attempts.
+- If debt is clear but a qualifying pair `Sync` still produces no trigger attempt, stop perturbing the pool and inspect subscription / delivery flow first.
+- If a trigger attempt is visible but callback execution is still missing, inspect callback delivery before retrying.
+- Re-arming or redeploying a fresh Reactive instance is a follow-up recovery action, not the first response to an unclear delivery path.
+
+## Deployment
+
+Environment variables:
+
+- `DESTINATION_RPC`
+- `DESTINATION_PRIVATE_KEY`
+- `REACTIVE_RPC`
+- `REACTIVE_PRIVATE_KEY`
+- `DESTINATION_CALLBACK_PROXY_ADDR`
+- `CLIENT_WALLET`
+- `PAIR_ADDR`
+- `TOKEN_ADDR`
+- `SELL_TOKEN0`
+- `ORDER_AMOUNT`
+- `COEFFICIENT`
+- `THRESHOLD`
+
+Deployment and operator helpers:
 
 ```bash
-forge create --broadcast --rpc-url $DESTINATION_RPC --private-key $DESTINATION_PRIVATE_KEY src/demos/uniswap-v2-stop-order/UniswapDemoToken.sol:UniswapDemoToken --constructor-args TK1 TK1
+./scripts/uniswap-v2-stop-order/deploy.sh
+./scripts/uniswap-v2-stop-order/create-order.sh
+./scripts/uniswap-v2-stop-order/trigger-demo.sh
 ```
 
-Repeat the command for the second token, using a different name and symbol:
+Recommended flow:
 
-```bash
-forge create --broadcast --rpc-url $DESTINATION_RPC --private-key $DESTINATION_PRIVATE_KEY src/demos/uniswap-v2-stop-order/UniswapDemoToken.sol:UniswapDemoToken --constructor-args TK2 TK2
-```
+- run `deploy.sh` to deploy the Sepolia callback contract first
+- approve tokens
+- run `create-order.sh` to create the Sepolia order and then deploy a fresh Reactive contract for that specific order on Lasna
+- run `trigger-demo.sh` only after the order-specific Reactive contract exists and has been repaired
 
-### Step 2 — Uniswap V2 Pair
+Reactive deployment still includes an explicit subscription repair transaction after the contract is created. We do not trust constructor-time registration as the only subscription path.
 
-If you use pre-existing tokens shown in Step 1, export the address of their Uniswap pair:
+Standard recovery order:
 
-```bash
-export UNISWAP_V2_PAIR_ADDR=0x1DD11fD3690979f2602E42e7bBF68A19040E2e25
-```
+- check order status, debt, reserves, and recent evidence first
+- if debt is non-zero, fund the Reactive contract and run `coverDebt()`
+- run `repairSubscriptions()` before assuming delivery is healthy again
+- if you need a new order config, deploy a fresh Reactive instance for that order instead of mutating the old one in-place
+- perturb the pair only after repair and re-arm are complete
+- if a fresh repaired Reactive still cannot produce `StopOrderTriggerAttempted`, use `manualExecuteStopOrder()` only as an operator fallback for demos; treat the missing Reactive delivery as an external service blocker, not as proof that the Reactive path is healthy
 
-To create a new pair, use the Uniswap V2 Factory contract `0x7E0987E5b3a30e3f2828572Bb659A548460a3003` and the token addresses deployed in Step 1. After the transaction, retrieve the pair's address from the `PairCreated` event on [Sepolia scan](https://sepolia.etherscan.io/tx/0x4a373bc6ebe815105abf44e6b26e9cdcd561fb9e796196849ae874c7083692a4/advanced#eventlog).
+## Submission Docs
 
-```bash
-cast send 0x7E0987E5b3a30e3f2828572Bb659A548460a3003 'createPair(address,address)' --rpc-url $DESTINATION_RPC --private-key $DESTINATION_PRIVATE_KEY $TOKEN0_ADDR $TOKEN1_ADDR
-```
+- [Hackathon submission template](../../../docs/hackathon-submission-template.md)
+- [From-scratch deployment guide](../../../docs/from-scratch-deployment-guide-zh.md)
 
-> 📝 **Note**  
-> The token with the smaller hexadecimal address becomes `token0`; the other is `token1`. Compare token contract addresses alphabetically or numerically in hexadecimal format to determine their order.
+## Stretch Goals
 
-### Step 3 — Destination Contract
-
-Deploy the callback contract on Ethereum Sepolia, using the Uniswap V2 router at `0xC532a74256D3Db42D0Bf7a0400fEFDbad7694008`, linked to the factory contract specified in Step 2. You should also pass the Sepolia callback proxy address. Assign the `Deployed to` address from the response to `CALLBACK_ADDR`.
-
-```bash
-forge create --broadcast --rpc-url $DESTINATION_RPC --private-key $DESTINATION_PRIVATE_KEY src/demos/uniswap-v2-stop-order/UniswapDemoStopOrderCallback.sol:UniswapDemoStopOrderCallback --value 0.02ether --constructor-args $DESTINATION_CALLBACK_PROXY_ADDR 0xC532a74256D3Db42D0Bf7a0400fEFDbad7694008
-```
-
-### Step 4 — Add Liquidity to the Pool
-
-Transfer liquidity into the created pool:
-
-```bash
-cast send $TOKEN0_ADDR 'transfer(address,uint256)' --rpc-url $DESTINATION_RPC --private-key $DESTINATION_PRIVATE_KEY $UNISWAP_V2_PAIR_ADDR 10000000000000000000
-```
-
-```bash
-cast send $TOKEN1_ADDR 'transfer(address,uint256)' --rpc-url $DESTINATION_RPC --private-key $DESTINATION_PRIVATE_KEY $UNISWAP_V2_PAIR_ADDR 10000000000000000000
-```
-
-Mint the liquidity pool tokens to your wallet:
-
-```bash
-cast send $UNISWAP_V2_PAIR_ADDR 'mint(address)' --rpc-url $DESTINATION_RPC --private-key $DESTINATION_PRIVATE_KEY $CLIENT_WALLET
-```
-
-### Step 5 — Reactive Contract
-
-Deploy the Reactive contract specifying:
-
-- `UNISWAP_V2_PAIR_ADDR`: The pair address from Step 2.
-- `CALLBACK_ADDR`: The address from Step 3.
-- `CLIENT_WALLET`: The wallet address initiating the order.
-- `DIRECTION_BOOLEAN`: `true` to sell `token0` and buy `token1`; `false` for the reverse.
-- `EXCHANGE_RATE_DENOMINATOR` and `EXCHANGE_RATE_NUMERATOR`: The exchange rate threshold, represented as integers. For example, a threshold of 1.234 would require `EXCHANGE_RATE_DENOMINATOR` to be set to `1000` and `EXCHANGE_RATE_NUMERATOR` to `1234`.
-
-```bash
-forge create --broadcast --rpc-url $REACTIVE_RPC --private-key $REACTIVE_PRIVATE_KEY src/demos/uniswap-v2-stop-order/UniswapDemoStopOrderReactive.sol:UniswapDemoStopOrderReactive --value 0.1ether --constructor-args $UNISWAP_V2_PAIR_ADDR $CALLBACK_ADDR $CLIENT_WALLET $DIRECTION_BOOLEAN $EXCHANGE_RATE_DENOMINATOR $EXCHANGE_RATE_NUMERATOR
-```
-
-### Step 6 — Authorize Token Spending
-
-Authorize the destination chain contract to spend your tokens. The last parameter specifies the amount to approve. For tokens with 18 decimals, the example below authorizes the callback contract to spend one token:
-
-```bash
-cast send $TOKEN_ADDR 'approve(address,uint256)' --rpc-url $DESTINATION_RPC --private-key $DESTINATION_PRIVATE_KEY $CALLBACK_ADDR 1000000000000000000
-```
-
-### Step 7 — Adjust the Exchange Rate
-
-To activate the reactive contract, directly adjust the exchange rate through the pair, bypassing the periphery contracts. Liquidity pools are simple and offer minimal functionality, making them cost-effective. Peripheral contracts, while more feature-rich and efficient for swaps, aren't suitable for this case as they limit our ability to directly modify the exchange rate.
-
-Perform the adjustment by executing an inefficient swap directly through the pair:
-
-```bash
-cast send $TOKEN_ADDR 'transfer(address,uint256)' --rpc-url $DESTINATION_RPC --private-key $DESTINATION_PRIVATE_KEY $UNISWAP_V2_PAIR_ADDR 20000000000000000
-```
-
-Next, execute the swap at an unfavorable rate to create a significant shift in the exchange rate:
-
-```bash
-cast send $UNISWAP_V2_PAIR_ADDR 'swap(uint,uint,address,bytes calldata)' --rpc-url $DESTINATION_RPC --private-key $DESTINATION_PRIVATE_KEY 0 5000000000000000 $CLIENT_WALLET "0x"
-```
-
-The stop order will then be triggered and visible on [Sepolia scan](https://sepolia.etherscan.io/). The callback can be viewed on the destination contract's event log, as shown [here](https://sepolia.etherscan.io/address/0xA8AE573e5227555255AAb217a86f3E9fE1Fc6631#events).
+- add `take-profit` using the same threshold engine
+- expand from one active order to many order IDs
+- add pause/cancel UX
+- introduce dynamic pair subscriptions

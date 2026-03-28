@@ -7,9 +7,14 @@ out/
 /broadcast/*/31337/
 /broadcast/**/dry-run/
 
-# Docs
-docs/
+# Local docs and submission scratch
+docs/_ppt_images/
+docs/private-project-readme-zh.md
+docs/notebooklm-slide-prompt.md
+submission/video/
+.worktrees/
 
 # Dotenv file
 .env
+.DS_Store
 foundry.lock

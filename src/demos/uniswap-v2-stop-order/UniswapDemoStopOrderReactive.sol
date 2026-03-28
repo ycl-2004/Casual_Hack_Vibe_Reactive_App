@@ -1,129 +1,264 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-pragma solidity >=0.8.0;
+pragma solidity ^0.8.20;
 
-import '../../../lib/reactive-lib/src/interfaces/IReactive.sol';
-import '../../../lib/reactive-lib/src/abstract-base/AbstractReactive.sol';
-
-struct Reserves {
-    uint112 reserve0;
-    uint112 reserve1;
-}
+import "../../../lib/reactive-lib/src/interfaces/IReactive.sol";
+import "../../../lib/reactive-lib/src/abstract-base/AbstractReactive.sol";
 
 contract UniswapDemoStopOrderReactive is IReactive, AbstractReactive {
-    event Subscribed(
-        address indexed service_address,
-        address indexed _contract,
-        uint256 indexed topic_0
-    );
+    enum OrderState {
+        Created,
+        Armed,
+        Triggered,
+        Executed,
+        Failed,
+        Cancelled
+    }
 
-    event VM();
-    event AboveThreshold(
-        uint112 indexed reserve0,
-        uint112 indexed reserve1,
+    enum FailureReason {
+        None,
+        PriceNotMet,
+        InsufficientAllowance,
+        InsufficientBalance,
+        SwapFailed,
+        InvalidState,
+        MissingOrder
+    }
+
+    struct Reserves {
+        uint112 reserve0;
+        uint112 reserve1;
+    }
+
+    struct ThresholdConfig {
+        bool sellToken0;
+        uint256 coefficient;
+        uint256 threshold;
+    }
+
+    struct TrackedOrder {
+        uint256 id;
+        address pair;
+        address client;
+        ThresholdConfig thresholdConfig;
+        OrderState state;
+        FailureReason failureReason;
+    }
+
+    event StopOrderConfigured(
+        uint256 indexed orderId,
+        address indexed pair,
+        address indexed client,
+        bool sellToken0,
         uint256 coefficient,
         uint256 threshold
     );
 
-    event CallbackSent();
-    event Done();
+    event StopOrderTriggerAttempted(
+        uint256 indexed orderId,
+        address indexed pair,
+        address indexed client,
+        uint256 observedPrice,
+        uint256 threshold
+    );
+
+    event StopOrderExecutionRecorded(
+        uint256 indexed orderId,
+        address indexed pair,
+        address indexed client,
+        uint8 state,
+        uint8 failureReason
+    );
+
+    event SubscriptionRepairAttempted(address indexed operator, address indexed pair, address indexed callback);
+
+    event SubscriptionRegistered(address indexed operator, address indexed target, uint256 indexed topic0);
 
     uint256 private constant SEPOLIA_CHAIN_ID = 11155111;
-    uint256 private constant UNISWAP_V2_SYNC_TOPIC_0 = 0x1c411e9a96e071241c2f21f7726b17ae89e3cab4c78be50e062b03a9fffbbad1;
-    uint256 private constant STOP_ORDER_STOP_TOPIC_0 = 0x9996f0dd09556ca972123b22cf9f75c3765bc699a1336a85286c7cb8b9889c6b;
+    uint256 private constant UNISWAP_V2_SYNC_TOPIC_0 =
+        0x1c411e9a96e071241c2f21f7726b17ae89e3cab4c78be50e062b03a9fffbbad1;
+    uint256 private constant STOP_ORDER_EXECUTED_TOPIC_0 =
+        uint256(keccak256("StopOrderExecuted(uint256,address,address,address,address,uint256,uint256)"));
+    uint256 private constant STOP_ORDER_FAILED_TOPIC_0 =
+        uint256(keccak256("StopOrderExecutionFailed(uint256,address,address,uint8,string)"));
+    uint256 private constant STOP_ORDER_CANCELLED_TOPIC_0 =
+        uint256(keccak256("StopOrderCancelled(uint256,address,address)"));
     uint64 private constant CALLBACK_GAS_LIMIT = 1000000;
 
-    // State specific to ReactVM instance of the contract.
+    address public immutable owner;
+    address public immutable watchedPair;
+    address public immutable stopOrderCallback;
 
-    bool private triggered;
-    bool private done;
-    address private pair;
-    address private stop_order;
-    address private client;
-    bool private token0;
-    uint256 private coefficient;
-    uint256 private threshold;
+    TrackedOrder private trackedOrder;
+    bool private trackedOrderExists;
 
     constructor(
         address _pair,
-        address _stop_order,
+        address _stopOrderCallback,
+        uint256 _orderId,
         address _client,
-        bool _token0,
+        bool _sellToken0,
         uint256 _coefficient,
         uint256 _threshold
     ) payable {
-        triggered = false;
-        done = false;
-        pair = _pair;
-        stop_order = _stop_order;
-        client = _client;
-        token0 = _token0;
-        coefficient = _coefficient;
-        threshold = _threshold;
+        require(_pair != address(0), "Invalid pair");
+        require(_stopOrderCallback != address(0), "Invalid callback");
+        require(_client != address(0), "Invalid client");
+        require(_coefficient > 0 && _threshold > 0, "Invalid threshold");
 
-        if (!vm) {
-            service.subscribe(
-                SEPOLIA_CHAIN_ID,
-                pair,
-                UNISWAP_V2_SYNC_TOPIC_0,
-                REACTIVE_IGNORE,
-                REACTIVE_IGNORE,
-                REACTIVE_IGNORE
-            );
-            service.subscribe(
-                SEPOLIA_CHAIN_ID,
-                stop_order,
-                STOP_ORDER_STOP_TOPIC_0,
-                REACTIVE_IGNORE,
-                REACTIVE_IGNORE,
-                REACTIVE_IGNORE
-            );
-        }
+        owner = msg.sender;
+        watchedPair = _pair;
+        stopOrderCallback = _stopOrderCallback;
+        trackedOrder = TrackedOrder({
+            id: _orderId,
+            pair: _pair,
+            client: _client,
+            thresholdConfig: ThresholdConfig({
+                sellToken0: _sellToken0,
+                coefficient: _coefficient,
+                threshold: _threshold
+            }),
+            state: OrderState.Armed,
+            failureReason: FailureReason.None
+        });
+        trackedOrderExists = true;
+
+        _registerSubscriptions();
+
+        emit StopOrderConfigured(_orderId, _pair, _client, _sellToken0, _coefficient, _threshold);
     }
 
+    modifier onlyOwner() {
+        require(msg.sender == owner, "Only owner can call this");
+        _;
+    }
 
-    // Methods specific to ReactVM instance of the contract.
     function react(LogRecord calldata log) external vmOnly {
-        // TODO: Support for multiple dynamic orders? Not viable until we have dynamic subscriptions.
-        // TODO: Unsubscribe on completion.
-        assert(!done);
+        if (log._contract == stopOrderCallback) {
+            _handleCallbackEvent(log);
+            return;
+        }
 
-        if (log._contract == stop_order) {
-            // TODO: Practically speaking, it's broken, because we also need to check the transfer direction.
-            //       For the purposes of the demo, I'm just going to ignore that complication.
-            if (
-                triggered &&
-                log.topic_0 == STOP_ORDER_STOP_TOPIC_0 &&
-                log.topic_1 == uint256(uint160(pair)) &&
-                log.topic_2 == uint256(uint160(client))
-            ) {
-                done = true;
-                emit Done();
-            }
-        } else {
-            Reserves memory sync = abi.decode(log.data, ( Reserves ));
-            if (below_threshold(sync) && !triggered) {
-                emit CallbackSent();
-                bytes memory payload = abi.encodeWithSignature(
-                    "stop(address,address,address,bool,uint256,uint256)",
-                    address(0),
-                    pair,
-                    client,
-                    token0,
-                    coefficient,
-                    threshold
-                );
-                triggered = true;
-                emit Callback(log.chain_id, stop_order, CALLBACK_GAS_LIMIT, payload);
-            }
+        if (log._contract == watchedPair && log.topic_0 == UNISWAP_V2_SYNC_TOPIC_0) {
+            _handleSync(log);
         }
     }
 
-    function below_threshold(Reserves memory sync) internal view returns (bool) {
-        if (token0) {
-            return (sync.reserve1 * coefficient) / sync.reserve0 <= threshold;
-        } else {
-            return (sync.reserve0 * coefficient) / sync.reserve1 <= threshold;
+    function getTrackedOrder()
+        external
+        view
+        returns (
+            uint256 orderId,
+            address pair,
+            address client,
+            bool sellToken0,
+            uint256 coefficient,
+            uint256 threshold,
+            uint8 state,
+            uint8 failureReason
+        )
+    {
+        require(trackedOrderExists, "No tracked order");
+
+        return (
+            trackedOrder.id,
+            trackedOrder.pair,
+            trackedOrder.client,
+            trackedOrder.thresholdConfig.sellToken0,
+            trackedOrder.thresholdConfig.coefficient,
+            trackedOrder.thresholdConfig.threshold,
+            uint8(trackedOrder.state),
+            uint8(trackedOrder.failureReason)
+        );
+    }
+
+    function repairSubscriptions() external onlyOwner {
+        emit SubscriptionRepairAttempted(msg.sender, watchedPair, stopOrderCallback);
+        _registerSubscriptions();
+    }
+
+    function _handleCallbackEvent(LogRecord calldata log) internal {
+        if (!trackedOrderExists || trackedOrder.id != log.topic_1) {
+            return;
         }
+
+        if (log.topic_0 == STOP_ORDER_EXECUTED_TOPIC_0) {
+            trackedOrder.state = OrderState.Executed;
+            trackedOrder.failureReason = FailureReason.None;
+            emit StopOrderExecutionRecorded(trackedOrder.id, trackedOrder.pair, trackedOrder.client, uint8(OrderState.Executed), uint8(FailureReason.None));
+        } else if (log.topic_0 == STOP_ORDER_FAILED_TOPIC_0) {
+            (uint8 reason,) = abi.decode(log.data, (uint8, string));
+            trackedOrder.state = OrderState.Failed;
+            trackedOrder.failureReason = FailureReason(reason);
+            emit StopOrderExecutionRecorded(trackedOrder.id, trackedOrder.pair, trackedOrder.client, uint8(OrderState.Failed), reason);
+        } else if (log.topic_0 == STOP_ORDER_CANCELLED_TOPIC_0) {
+            trackedOrder.state = OrderState.Cancelled;
+            trackedOrder.failureReason = FailureReason.None;
+            emit StopOrderExecutionRecorded(trackedOrder.id, trackedOrder.pair, trackedOrder.client, uint8(OrderState.Cancelled), uint8(FailureReason.None));
+        }
+    }
+
+    function _registerSubscriptions() internal {
+        _subscribeTo(watchedPair, UNISWAP_V2_SYNC_TOPIC_0);
+        _subscribeTo(stopOrderCallback, STOP_ORDER_EXECUTED_TOPIC_0);
+        _subscribeTo(stopOrderCallback, STOP_ORDER_FAILED_TOPIC_0);
+        _subscribeTo(stopOrderCallback, STOP_ORDER_CANCELLED_TOPIC_0);
+    }
+
+    function _subscribeTo(address target, uint256 topic0) internal {
+        if (vm) {
+            return;
+        }
+
+        service.subscribe(SEPOLIA_CHAIN_ID, target, topic0, REACTIVE_IGNORE, REACTIVE_IGNORE, REACTIVE_IGNORE);
+        emit SubscriptionRegistered(msg.sender, target, topic0);
+    }
+
+    function _handleSync(LogRecord calldata log) internal {
+        if (!trackedOrderExists || trackedOrder.state != OrderState.Armed) {
+            return;
+        }
+
+        Reserves memory reserves = abi.decode(log.data, (Reserves));
+        uint256 observedPrice = _calculateObservedPrice(
+            trackedOrder.thresholdConfig.sellToken0,
+            reserves.reserve0,
+            reserves.reserve1,
+            trackedOrder.thresholdConfig.coefficient
+        );
+
+        if (!_belowThreshold(reserves, trackedOrder.thresholdConfig)) {
+            return;
+        }
+
+        trackedOrder.state = OrderState.Triggered;
+
+        emit StopOrderTriggerAttempted(
+            trackedOrder.id,
+            trackedOrder.pair,
+            trackedOrder.client,
+            observedPrice,
+            trackedOrder.thresholdConfig.threshold
+        );
+
+        bytes memory payload = abi.encodeWithSignature("stop(address,uint256)", address(0), trackedOrder.id);
+        emit Callback(SEPOLIA_CHAIN_ID, stopOrderCallback, CALLBACK_GAS_LIMIT, payload);
+    }
+
+    function _belowThreshold(Reserves memory sync, ThresholdConfig memory config) internal pure returns (bool) {
+        return _calculateObservedPrice(config.sellToken0, sync.reserve0, sync.reserve1, config.coefficient) <= config.threshold;
+    }
+
+    function _calculateObservedPrice(
+        bool sellToken0,
+        uint112 reserve0,
+        uint112 reserve1,
+        uint256 coefficient
+    ) internal pure returns (uint256) {
+        if (sellToken0) {
+            return (uint256(reserve1) * coefficient) / uint256(reserve0);
+        }
+
+        return (uint256(reserve0) * coefficient) / uint256(reserve1);
     }
 }

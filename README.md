@@ -167,13 +167,13 @@ If judges require a strict “Origin contract” field, use the pair address and
 
 ### Reactive Contract
 
-- contract: [UniswapDemoStopOrderReactive.sol](/Users/yichenlin/Desktop/Claude/Hack/reactive-smart-contract-demos-stop-order-mvp/src/demos/uniswap-v2-stop-order/UniswapDemoStopOrderReactive.sol)
+- contract: [UniswapDemoStopOrderReactive.sol](./src/demos/uniswap-v2-stop-order/UniswapDemoStopOrderReactive.sol)
 - network: Reactive Network Lasna
 - purpose: listen, evaluate threshold, and trigger the destination callback automatically
 
 ### Destination Contract
 
-- contract: [UniswapDemoStopOrderCallback.sol](/Users/yichenlin/Desktop/Claude/Hack/reactive-smart-contract-demos-stop-order-mvp/src/demos/uniswap-v2-stop-order/UniswapDemoStopOrderCallback.sol)
+- contract: [UniswapDemoStopOrderCallback.sol](./src/demos/uniswap-v2-stop-order/UniswapDemoStopOrderCallback.sol)
 - network: Ethereum Sepolia
 - purpose: store the order and execute the stop-loss swap
 
@@ -181,7 +181,7 @@ If judges require a strict “Origin contract” field, use the pair address and
 
 The repository also includes the demo token source:
 
-- [UniswapDemoToken.sol](/Users/yichenlin/Desktop/Claude/Hack/reactive-smart-contract-demos-stop-order-mvp/src/demos/uniswap-v2-stop-order/UniswapDemoToken.sol)
+- [UniswapDemoToken.sol](./src/demos/uniswap-v2-stop-order/UniswapDemoToken.sol)
 
 These token contracts are part of the demo environment and should remain in the repository because they help explain and reproduce the local test environment.
 
@@ -189,31 +189,31 @@ These token contracts are part of the demo environment and should remain in the 
 
 ### Core Contracts
 
-- [UniswapDemoStopOrderCallback.sol](/Users/yichenlin/Desktop/Claude/Hack/reactive-smart-contract-demos-stop-order-mvp/src/demos/uniswap-v2-stop-order/UniswapDemoStopOrderCallback.sol)
-- [UniswapDemoStopOrderReactive.sol](/Users/yichenlin/Desktop/Claude/Hack/reactive-smart-contract-demos-stop-order-mvp/src/demos/uniswap-v2-stop-order/UniswapDemoStopOrderReactive.sol)
-- [UniswapDemoToken.sol](/Users/yichenlin/Desktop/Claude/Hack/reactive-smart-contract-demos-stop-order-mvp/src/demos/uniswap-v2-stop-order/UniswapDemoToken.sol)
+- [UniswapDemoStopOrderCallback.sol](./src/demos/uniswap-v2-stop-order/UniswapDemoStopOrderCallback.sol)
+- [UniswapDemoStopOrderReactive.sol](./src/demos/uniswap-v2-stop-order/UniswapDemoStopOrderReactive.sol)
+- [UniswapDemoToken.sol](./src/demos/uniswap-v2-stop-order/UniswapDemoToken.sol)
 
 ### Deployment and Operator Scripts
 
-- [deploy.sh](/Users/yichenlin/Desktop/Claude/Hack/reactive-smart-contract-demos-stop-order-mvp/scripts/uniswap-v2-stop-order/deploy.sh)
-- [create-order.sh](/Users/yichenlin/Desktop/Claude/Hack/reactive-smart-contract-demos-stop-order-mvp/scripts/uniswap-v2-stop-order/create-order.sh)
-- [trigger-demo.sh](/Users/yichenlin/Desktop/Claude/Hack/reactive-smart-contract-demos-stop-order-mvp/scripts/uniswap-v2-stop-order/trigger-demo.sh)
-- [execute-create-order.js](/Users/yichenlin/Desktop/Claude/Hack/reactive-smart-contract-demos-stop-order-mvp/scripts/uniswap-v2-stop-order/execute-create-order.js)
-- [execute-trigger-demo.js](/Users/yichenlin/Desktop/Claude/Hack/reactive-smart-contract-demos-stop-order-mvp/scripts/uniswap-v2-stop-order/execute-trigger-demo.js)
-- [terminal-drive-order.js](/Users/yichenlin/Desktop/Claude/Hack/reactive-smart-contract-demos-stop-order-mvp/scripts/uniswap-v2-stop-order/terminal-drive-order.js)
+- [deploy.sh](./scripts/uniswap-v2-stop-order/deploy.sh)
+- [create-order.sh](./scripts/uniswap-v2-stop-order/create-order.sh)
+- [trigger-demo.sh](./scripts/uniswap-v2-stop-order/trigger-demo.sh)
+- [execute-create-order.js](./scripts/uniswap-v2-stop-order/execute-create-order.js)
+- [execute-trigger-demo.js](./scripts/uniswap-v2-stop-order/execute-trigger-demo.js)
+- [terminal-drive-order.js](./scripts/uniswap-v2-stop-order/terminal-drive-order.js)
 
 ### Frontend
 
-- [frontend/](/Users/yichenlin/Desktop/Claude/Hack/reactive-smart-contract-demos-stop-order-mvp/src/demos/uniswap-v2-stop-order/frontend)
+- [frontend/](./src/demos/uniswap-v2-stop-order/frontend)
 
 ### Tests
 
-- [test/demos/uniswap-v2-stop-order](/Users/yichenlin/Desktop/Claude/Hack/reactive-smart-contract-demos-stop-order-mvp/test/demos/uniswap-v2-stop-order)
+- [test/demos/uniswap-v2-stop-order](./test/demos/uniswap-v2-stop-order)
 
 ### Supporting Submission Docs
 
-- [docs/hackathon-submission-template.md](/Users/yichenlin/Desktop/Claude/Hack/reactive-smart-contract-demos-stop-order-mvp/docs/hackathon-submission-template.md)
-- [docs/from-scratch-deployment-guide-zh.md](/Users/yichenlin/Desktop/Claude/Hack/reactive-smart-contract-demos-stop-order-mvp/docs/from-scratch-deployment-guide-zh.md)
+- [docs/hackathon-submission-template.md](./docs/hackathon-submission-template.md)
+- [docs/from-scratch-deployment-guide-zh.md](./docs/from-scratch-deployment-guide-zh.md)
 
 ## Deployed Contract Addresses
 
@@ -226,7 +226,7 @@ The addresses below come from the currently verified live run captured during th
 
 ### Reactive Contract
 
-- Reactive contract address: `0xB3EF735f6e3CCeC23cf4ee65Ccb764bfC61bA002`
+- Reactive contract address: `0xb2cAf8b7e31d08F64182cd80B66BE5C881Ddbfd6`
 
 ### Destination Contracts
 
@@ -238,8 +238,8 @@ The addresses below come from the currently verified live run captured during th
 
 ### Token Addresses
 
-- token0 / sell token in the verified run: `0x67AF9f25C4CC747f40f41A30fC9dE495A2a00c22`
-- token1 / buy token in the verified run: `0xbD00FBc738E1C7f1f40151184B226f4C2169d797`
+- token0 / buy token in the verified run: `0x67AF9f25C4CC747f40f41A30fC9dE495A2a00c22`
+- token1 / sell token in the verified run: `0xbD00FBc738E1C7f1f40151184B226f4C2169d797`
 
 ### Origin Contract
 
@@ -252,9 +252,9 @@ The hackathon submission requires a real transaction trail. The following hashes
 
 ### Current Verified Order
 
-- order id: `9`
-- sell token0: `true`
-- threshold: `9500`
+- order id: `20`
+- sell token0: `false`
+- threshold: `55000`
 - coefficient: `10000`
 - final callback state: `Executed`
 - final callback failure reason: `None`
@@ -264,37 +264,49 @@ The hackathon submission requires a real transaction trail. The following hashes
 1. Callback deployment
    - `0x55a61026944bfd0076b49c05ce607e8db337695652e0c2c335ee569afd7ed8e7`
 2. Token approval
-   - `0x126ed9c366bd7a59a1b99f1581239166a813a745b7eceaa8d93683177256b0bc`
+   - The successful `orderId = 20` run reused an already-approved TK1 allowance from prior setup.
 3. Create stop order
-   - `0x5caa1ea25c5377e8807eb8d8e53e743acfab55da31f0796d43337d4802efe206`
+   - `0x1c8b1899449e74a17c94b8affd6e5aabead2cc717b7a5a93ea859121db2f17e3`
 4. Pair-distortion transfer used during trigger preparation
-   - `0x02e33580536cdbf8b68e92bfa5f82d039df17d9c12eb8e84046850a0e05424b2`
+   - `0x74b70e7460af6380eb64844ac699b05323619fec8a79722b7ffbe15c45c5bcd3`
 5. Pair swap that emitted the qualifying `Sync`
-   - `0x35857495070f7b12220a59b9ab051236f63e03b25c5b7c6b8ddddb1aed7c3a26`
+   - `0x912223fff37e4048b7e964e6e9f81ce353c6f66b047c741777335d4978a5317b`
 6. Callback execution result
-   - `0xe2a741c78026da60370309bebc5d8ed99d454f415b9d1dd4157daa3dcfe539b4`
+   - `0x8b40351a48e4a85ed9c07dcfd57670845016cc75f046bc7799f9f4579f222b5d`
 
 ### Reactive Transactions on Lasna
 
 1. Reactive deployment for the order-specific instance
-   - `0xd8887774b41081af54082dac26e5c8dbc12ec11b27bd8e84cfdadc4d1d1eadc5`
+   - `0x16e70255c86ab7e1161fbaf04b4f5e143aaaa370222b861a95ef64d83ec1d051`
 2. Explicit subscription repair
-   - `0x002561e26fd0a96dd9b71c72388fd86e5ffcd6868b97b0eb1211852c9bd00372`
+   - `0xf62ada2292471dc7f54491855798aa04de5d891fcbf0ccaab45a615e4dae972f`
 
 ### Destination Result Proof
 
 For this verified run:
 
-- the callback-side result is confirmed by the `StopOrderExecuted` event for `orderId = 9`
-- the explicit Sepolia execution transaction hash is `0xe2a741c78026da60370309bebc5d8ed99d454f415b9d1dd4157daa3dcfe539b4`
+- the callback-side result is confirmed by the `StopOrderExecuted` event for `orderId = 20`
+- the explicit Sepolia execution transaction hash is `0x8b40351a48e4a85ed9c07dcfd57670845016cc75f046bc7799f9f4579f222b5d`
 - the callback order ended in `Executed`
 - no manual execution was required
 
 ### Hash Recovery Note
 
-The callback deployment hash above was recovered directly from the callback contract address page on the Sepolia explorer by checking the `Contract Creator` section. The callback execution result hash was recovered directly from Sepolia callback event logs for `orderId = 9`, and it matches the on-chain `StopOrderExecuted` event.
+The callback deployment hash above was recovered directly from the callback contract address page on the Sepolia explorer by checking the `Contract Creator` section. The callback execution result hash was recovered directly from Sepolia callback event logs for `orderId = 20`, and it matches the on-chain `StopOrderExecuted` event.
 
 This means the team does not need to redeploy just to recover that hash.
+
+### Frontend Alignment Note
+
+The checked-in frontend defaults in [demo-config.js](./src/demos/uniswap-v2-stop-order/frontend/demo-config.js) are aligned to this newest successful live run:
+
+- reactive address: `0xb2cAf8b7e31d08F64182cd80B66BE5C881Ddbfd6`
+- sell token0: `false`
+- amount tokens: `2`
+- coefficient: `10000`
+- threshold: `55000`
+
+After refreshing the local UI, the form defaults should match the live backend setup used for the successful `TK1 -> TK2` execution path.
 
 ## Post-Deployment Workflow
 
@@ -427,7 +439,8 @@ Recommended video structure:
 
 Add the final video link here before submission:
 
-- demo video: `TBD`
+- demo video link: [https://youtu.be/VoBHMhopNMs](https://youtu.be/VoBHMhopNMs)
+- local master recording: `submission/video/Reactive_Stop_Order_MVP_Demo.mov` (kept out of git because it exceeds the normal GitHub file-size limit)
 
 The submission requirement says the video should be no longer than 5 minutes. A narrated UI walkthrough plus one architecture slide is likely the strongest format.
 

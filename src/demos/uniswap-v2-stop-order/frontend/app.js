@@ -68,7 +68,7 @@ const callbackEventInterface = new ethers.Interface(callbackEventAbi);
 const reactiveEventInterface = new ethers.Interface(reactiveEventAbi);
 const pairEventInterface = new ethers.Interface(pairEventAbi);
 
-const stateLabels = ["Created", "Armed", "Triggered", "Executed", "Failed", "Cancelled"];
+const stateLabels = ["Created", "Monitoring", "Triggered", "Executed", "Failed", "Cancelled"];
 const failureLabels = ["None", "PriceNotMet", "InsufficientAllowance", "InsufficientBalance", "SwapFailed", "InvalidState", "MissingOrder"];
 const storageKey = "stop-order-superpower-lab";
 const modeStorageKey = "stop-order-superpower-mode";
@@ -294,7 +294,7 @@ function canManualExecuteFallback() {
 
   return Boolean(
     orderId !== undefined &&
-    (callbackState === "Created" || callbackState === "Armed") &&
+    (callbackState === "Created" || callbackState === "Monitoring") &&
     (thresholdState === "below" || thresholdState === "at") &&
     deliveryCode === "qualifying_sync_without_trigger" &&
     recovery?.allowanceReady
@@ -438,6 +438,11 @@ function displaySessionState() {
   const phase = appState.uiSessionPhase;
   const callbackOrder = appState.chain.callbackOrder;
   const reactiveOrder = appState.chain.reactiveOrder;
+  const reactiveMatchesCurrentOrder = Boolean(
+    callbackOrder &&
+    reactiveOrder &&
+    String(callbackOrder.orderId) === String(reactiveOrder.orderId)
+  );
   const callbackTerminalState = callbackOrder?.stateLabel;
   const callbackReachedTerminal =
     callbackTerminalState === "Executed" ||
@@ -456,11 +461,13 @@ function displaySessionState() {
   if (phase === "created") {
     return {
       callbackState: callbackOrder?.stateLabel || "Created",
-      reactiveState: "Reactive auto-deploys on create",
+      reactiveState: reactiveMatchesCurrentOrder ? "Monitoring live" : "Reactive auto-deploys on create",
       callbackMeta: callbackOrder
         ? `Order ${callbackOrder.orderId} · ${callbackOrder.failureReason === "None" ? "No failure" : callbackOrder.failureReason}`
         : "Order created · callback is ready",
-      reactiveMeta: "Create is done · the order-specific Reactive contract is already deployed"
+      reactiveMeta: reactiveMatchesCurrentOrder
+        ? `Order ${reactiveOrder.orderId} · current Reactive snapshot matches the created callback order`
+        : "Create is done · the order-specific Reactive contract is deployed as part of Create Order"
     };
   }
 
@@ -474,6 +481,17 @@ function displaySessionState() {
       reactiveMeta: reactiveOrder
         ? `Callback reached ${callbackTerminalState}. RN-side tracked storage can remain ${reactiveOrder.stateLabel} because ReactVM state is separate.`
         : `Callback reached ${callbackTerminalState}. Use callback state and delivery evidence as the source of truth.`
+    };
+  }
+
+  if (callbackOrder && !reactiveMatchesCurrentOrder) {
+    return {
+      callbackState: callbackOrder.stateLabel,
+      reactiveState: "Monitoring pending refresh",
+      callbackMeta: `Order ${callbackOrder.orderId} · ${callbackOrder.failureReason === "None" ? "No failure" : callbackOrder.failureReason}`,
+      reactiveMeta: reactiveOrder
+        ? `Loaded Reactive snapshot is still tied to order ${reactiveOrder.orderId}. Hide stale state and refresh after Create Order updates the active Reactive address.`
+        : "Waiting for the current Reactive deployment snapshot."
     };
   }
 
@@ -1339,6 +1357,12 @@ async function executeRemoteAction(actionType, payload) {
     if (body.orderId !== undefined && body.orderId !== null) {
       appState.sessionOrderId = String(body.orderId);
     }
+    if (actionType === "create-order" && body.reactiveAddress) {
+      const nextReactiveAddress = String(body.reactiveAddress);
+      appState.config = { ...appState.config, reactiveAddress: nextReactiveAddress };
+      els.reactiveAddress.value = nextReactiveAddress;
+      persistFormState();
+    }
     if (actionType === "create-order") {
       appState.uiSessionPhase = "created";
     } else {
@@ -1515,7 +1539,7 @@ function previewCancelOrder() {
       ? `Cancel callback order ${orderId} on Sepolia so you can start a fresh order without redeploying the callback or reactive contracts.`
       : "No callback order is currently loaded, so there is nothing available to cancel from this dashboard state.",
     checklist: [
-      `Current callback state: ${callbackState}. Only Created or Armed orders are cancellable on-chain.`,
+      `Current callback state: ${callbackState}. Only Created or Monitoring orders are cancellable on-chain.`,
       "MetaMask should switch to Sepolia before requesting the cancellation signature.",
       "After cancellation confirms, refresh or renew the UI session and create the next order on the same deployment."
     ]
