@@ -12,8 +12,25 @@ This repository is intentionally focused on one clear, verifiable use case:
 - one order-specific Reactive contract per created order
 - explicit success and failure states for demo proof and judging review
 
+## Quick Start
+
+If you want the shortest path to understanding or trying the project:
+
+1. Read [Project Summary](#project-summary) and [Architecture](#architecture)
+2. Watch the [demo video](#demo-video)
+3. Run `npm test`
+4. Follow the local run steps in [How To Run Locally](#how-to-run-locally)
+5. Use the full setup guides if you want to rebuild the live environment from scratch
+
+## Team Information
+
+- team lead: `Yi-Chen Lin`
+- team wallet address: `Yi-Chen Lin: 0xf47dE1c6226eb740B67F0ca7a0DA933860243B7d`
+
 ## Table of Contents
 
+- [Team Information](#team-information)
+- [Quick Start](#quick-start)
 - [Project Summary](#project-summary)
 - [Problem Statement](#problem-statement)
 - [Why Reactive Contracts Matter](#why-reactive-contracts-matter)
@@ -25,7 +42,6 @@ This repository is intentionally focused on one clear, verifiable use case:
 - [Post-Deployment Workflow](#post-deployment-workflow)
 - [How To Run Locally](#how-to-run-locally)
 - [Testing](#testing)
-- [Submission Checklist](#submission-checklist)
 - [Demo Video](#demo-video)
 - [Important Implementation Note: Reactive Dual-State Model](#important-implementation-note-reactive-dual-state-model)
 
@@ -147,7 +163,7 @@ Its responsibilities:
 
 ## Origin Reactive and Destination Roles
 
-The submission asks for Origin, Reactive, and Destination contracts. This repository maps those roles as follows.
+This repository is organized around three contract roles: the observed origin, the Reactive contract, and the destination callback contract.
 
 ### Origin Contract
 
@@ -162,8 +178,6 @@ This means:
 
 - custom Origin contract address: `N/A` in the current implementation
 - observed Origin address for the workflow: the live Uniswap V2 pair on Sepolia
-
-If judges require a strict “Origin contract” field, use the pair address and explain that the event source is the live pair rather than a synthetic origin contract.
 
 ### Reactive Contract
 
@@ -210,10 +224,10 @@ These token contracts are part of the demo environment and should remain in the 
 
 - [test/demos/uniswap-v2-stop-order](./test/demos/uniswap-v2-stop-order)
 
-### Supporting Submission Docs
+### Guides
 
-- [docs/hackathon-submission-template.md](./docs/hackathon-submission-template.md)
-- [docs/from-scratch-deployment-guide-zh.md](./docs/from-scratch-deployment-guide-zh.md)
+- [English project and deployment guide](./docs/from-scratch-deployment-guide.md)
+- [Chinese project and deployment guide](./docs/from-scratch-deployment-guide-zh.md)
 
 ## Deployed Contract Addresses
 
@@ -248,7 +262,7 @@ The addresses below come from the currently verified live run captured during th
 
 ## Verified End-to-End Transaction Record
 
-The hackathon submission requires a real transaction trail. The following hashes come from one verified live end-to-end run.
+The following hashes come from one verified live end-to-end run.
 
 ### Current Verified Order
 
@@ -290,12 +304,6 @@ For this verified run:
 - the callback order ended in `Executed`
 - no manual execution was required
 
-### Hash Recovery Note
-
-The callback deployment hash above was recovered directly from the callback contract address page on the Sepolia explorer by checking the `Contract Creator` section. The callback execution result hash was recovered directly from Sepolia callback event logs for `orderId = 20`, and it matches the on-chain `StopOrderExecuted` event.
-
-This means the team does not need to redeploy just to recover that hash.
-
 ### Frontend Alignment Note
 
 The checked-in frontend defaults in [demo-config.js](./src/demos/uniswap-v2-stop-order/frontend/demo-config.js) are aligned to this newest successful live run:
@@ -333,6 +341,47 @@ This section describes the complete deployed workflow in plain language, step by
 
 ## How To Run Locally
 
+This repository supports two common use cases:
+
+- read the code, inspect the architecture, and run tests locally
+- connect your own Sepolia and Lasna credentials to run the live demo flow against real networks
+
+### Prerequisites
+
+Before running anything, make sure you have:
+
+- Node.js and npm
+- Foundry (`forge`, `cast`, `anvil`)
+- a wallet/private key for Sepolia
+- a wallet/private key for Reactive Lasna
+- RPC endpoints for both networks
+
+### Environment Setup
+
+Create a local `.env` file and fill in the values used by the scripts:
+
+```bash
+DESTINATION_RPC=
+DESTINATION_PRIVATE_KEY=
+REACTIVE_RPC=
+REACTIVE_PRIVATE_KEY=
+DESTINATION_CALLBACK_PROXY_ADDR=
+CLIENT_WALLET=
+PAIR_ADDR=
+TOKEN_ADDR=
+SELL_TOKEN0=
+ORDER_AMOUNT=
+COEFFICIENT=
+THRESHOLD=
+```
+
+Notes:
+
+- `.env` is intentionally ignored and should not be committed
+- `DESTINATION_CALLBACK_PROXY_ADDR` should point to the Sepolia callback contract you want to use
+- `PAIR_ADDR`, `TOKEN_ADDR`, and order parameters must match the pair and token direction you want to demo
+- the frontend reads from the local control service, so the environment should be configured before starting the UI
+
 ### Install Dependencies
 
 ```bash
@@ -349,6 +398,19 @@ Then open:
 
 - [http://localhost:4174](http://localhost:4174)
 
+### Recommended Real-Network Flow
+
+If you want to reproduce the end-to-end demo on live networks, the cleanest order is:
+
+1. Fill in `.env`
+2. Start the local UI with `PORT=4174 npm run start:ui`
+3. Connect wallet in the browser
+4. Approve the sell token on Sepolia
+5. Create the stop order
+6. Let the create-order flow deploy the order-specific Reactive contract and repair subscriptions on Lasna
+7. Run Trigger Demo to compute and send the live pair disturbance
+8. Refresh the UI and confirm the callback terminal state and evidence trail
+
 ### Recommended Local Demo Flow
 
 1. Connect wallet
@@ -362,6 +424,20 @@ Important:
 - the final UI flow does not require a separate “arm reactive” step
 - `Create Order` already deploys the order-specific Reactive contract and repairs subscriptions
 - `Trigger Demo` computes a live trigger plan from current reserves instead of relying on hard-coded manual trigger values
+
+### Script Entry Points
+
+If you prefer terminal-driven operation instead of the browser:
+
+- `./scripts/uniswap-v2-stop-order/deploy.sh`
+- `./scripts/uniswap-v2-stop-order/create-order.sh`
+- `./scripts/uniswap-v2-stop-order/trigger-demo.sh`
+- `node scripts/uniswap-v2-stop-order/terminal-drive-order.js`
+
+For a more detailed walkthrough, see:
+
+- [English full guide](./docs/from-scratch-deployment-guide.md)
+- [Chinese full guide](./docs/from-scratch-deployment-guide-zh.md)
 
 ## Testing
 
@@ -390,59 +466,12 @@ FOUNDRY_OFFLINE=true forge test --match-path test/demos/uniswap-v2-stop-order/Un
 - frontend prediction and delivery diagnostics
 - trigger-plan calculation for both order directions
 
-## Submission Checklist
-
-The final submission package should include the following items, all of which are supported by this repository structure.
-
-### 1. Project Description
-
-Included in this README and can be reused directly in the submission form.
-
-### 2. Origin Contract, If Applicable
-
-For this version:
-
-- custom Origin contract: not used
-- observed origin address: Uniswap V2 pair on Sepolia
-- explanation: the pair itself is the event source and therefore serves as the origin of the observed workflow
-
-### 3. All Deployed Contract Addresses
-
-Included above in [Deployed Contract Addresses](#deployed-contract-addresses).
-
-### 4. Problem and Solution Explanation
-
-Included above in [Problem Statement](#problem-statement) and [Why Reactive Contracts Matter](#why-reactive-contracts-matter).
-
-### 5. Post-Deployment Workflow
-
-Included above in [Post-Deployment Workflow](#post-deployment-workflow).
-
-### 6. Full Transaction Hash Record
-
-Included above in [Verified End-to-End Transaction Record](#verified-end-to-end-transaction-record).
-
-### 7. Demo Video
-
-Still required before final submission.
-
-Recommended video structure:
-
-1. brief project introduction
-2. architecture slide or diagram
-3. deployed addresses
-4. approve → create → trigger live walkthrough
-5. callback state reaches `Executed`
-6. close with transaction hashes and why the Reactive layer matters
-
 ## Demo Video
-
-Add the final video link here before submission:
 
 - demo video link: [https://youtu.be/VoBHMhopNMs](https://youtu.be/VoBHMhopNMs)
 - local master recording: `submission/video/Reactive_Stop_Order_MVP_Demo.mov` (kept out of git because it exceeds the normal GitHub file-size limit)
 
-The submission requirement says the video should be no longer than 5 minutes. A narrated UI walkthrough plus one architecture slide is likely the strongest format.
+The current public demo video is a short walkthrough of the live architecture and execution flow.
 
 ## Important Implementation Note: Reactive Dual-State Model
 
@@ -462,16 +491,9 @@ As a result:
 - the callback `Executed` result is the proof of successful automation
 - `getTrackedOrder()` on the Reactive side can still appear as `Armed` even after successful callback execution
 
-For judging and submission, explain this clearly and use:
+When explaining the successful run to others, the strongest proof set is:
 
 - callback terminal state
 - callback execution event
 - reactive deployment and repair txs
 - observed pair `Sync` trigger tx
-
-as the proof set for successful automation.
-
-## Team Information
-
-- team lead: `Yi-Chen Lin`
-- team wallet address: `Yi-Chen Lin: 0xf47dE1c6226eb740B67F0ca7a0DA933860243B7d`
