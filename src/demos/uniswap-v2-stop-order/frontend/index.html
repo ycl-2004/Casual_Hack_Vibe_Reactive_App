@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>YC Hack</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="app-topbar">
+        <div class="brand-lockup">
+          <span class="brand-mark">YC Hack</span>
+          <nav class="top-nav" aria-label="Primary">
+            <button
+              id="demoModeButton"
+              class="nav-link active"
+              data-mode="demo"
+            >
+              Home
+            </button>
+            <button
+              id="operatorModeButton"
+              class="nav-link"
+              data-mode="operator"
+            >
+              Dashboard
+            </button>
+          </nav>
+        </div>
+
+        <div class="topbar-controls">
+          <div class="status-mini">
+            <span class="status-pill"
+              ><span>Wallet</span
+              ><strong id="walletSummary">Disconnected</strong></span
+            >
+            <span class="status-pill"
+              ><span>Service</span
+              ><strong id="serviceSummary">Loading</strong></span
+            >
+          </div>
+          <button id="connectButton" class="button primary">
+            Connect Wallet
+          </button>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <aside class="sidebar">
+          <div class="sentinel-card">
+            <span class="sentinel-icon">◫</span>
+            <div>
+              <p class="sidebar-kicker">Sentinel-01</p>
+              <strong id="networkSummary">Sepolia / Lasna</strong>
+            </div>
+          </div>
+
+          <div class="sidebar-footer">
+            <button id="refreshButton" class="button subtle">
+              Refresh Now
+            </button>
+            <p class="sidebar-note">
+              Client-ready monitoring surface for reactive stop-order health.
+            </p>
+          </div>
+        </aside>
+
+        <main class="content">
+          <section class="status-banner">
+            <div>
+              <p class="eyebrow">Live Pulse</p>
+              <h2 id="statusHeadline">Loading latest chain state...</h2>
+              <p id="statusDetail" class="muted">
+                Syncing pair activity, callback state, and Reactive delivery
+                checkpoints.
+              </p>
+            </div>
+            <div class="signal-strip">
+              <span class="network-chip">Network: Mainnet style demo</span>
+              <span class="signal-dot"></span>
+              <span class="signal-copy">Monitoring live streams</span>
+            </div>
+          </section>
+
+          <section id="demoMode" class="view-section">
+            <div class="hero-grid">
+              <article class="hero-copy">
+                <span class="network-chip">Reactive Network Control Plane</span>
+                <h1>Reactive Stop-Loss for <em>DeFi Assets</em></h1>
+                <p class="muted hero-body">
+                  Monitor Uniswap V2 liquidity conditions, verify stop-loss
+                  readiness, and inspect callback execution from one dark-mode
+                  control surface built for client delivery.
+                </p>
+                <div class="hero-actions">
+                  <button
+                    class="button primary"
+                    type="button"
+                    onclick="
+                      document.getElementById('operatorModeButton').click()
+                    "
+                  >
+                    Launch Dashboard
+                  </button>
+                  <button
+                    class="button subtle"
+                    type="button"
+                    onclick="document.getElementById('refreshButton').click()"
+                  >
+                    Refresh Evidence
+                  </button>
+                </div>
+              </article>
+
+              <article class="hero-visual card">
+                <p class="section-label">Live topology</p>
+                <div class="signal-map">
+                  <div class="signal-node signal-node-small">
+                    <span>L1/L2 Pair</span>
+                  </div>
+                  <div class="signal-node signal-node-primary">
+                    <span>Reactive VM</span>
+                    <strong>Live monitoring</strong>
+                  </div>
+                  <div class="signal-node signal-node-small">
+                    <span>Callback</span>
+                    <strong>Execution layer</strong>
+                  </div>
+                </div>
+                <div class="signal-footer">
+                  <div class="signal-metric">
+                    <span class="stat-label">Last action</span>
+                    <strong id="lastActionSummary">No action yet</strong>
+                  </div>
+                  <div class="signal-summary-grid">
+                    <div class="signal-summary-tile">
+                      <span class="stat-label">Callback status</span>
+                      <strong id="demoCallbackState">No callback order</strong>
+                      <small id="demoCallbackMeta"
+                        >Waiting for deployment</small
+                      >
+                    </div>
+                    <div class="signal-summary-tile">
+                      <span class="stat-label">Reactive status</span>
+                      <strong id="demoReactiveState"
+                        >No reactive tracking</strong
+                      >
+                      <small id="demoReactiveMeta"
+                        >Waiting for deployment</small
+                      >
+                    </div>
+                  </div>
+                  <details class="signal-disclosure">
+                    <summary>
+                      <span class="stat-label">Recent chain detail</span>
+                      <span class="disclosure-copy">Show technical snapshot</span>
+                    </summary>
+                    <pre id="demoStateDump">Loading state...</pre>
+                  </details>
+                </div>
+              </article>
+            </div>
+
+            <div class="capability-grid">
+              <article class="card capability-card">
+                <p class="section-label">System capabilities</p>
+                <h3>Pool Reserve Composition</h3>
+                <p class="muted">
+                  The active pair stays visible as a single reserve mix so the
+                  team can explain pool balance at a glance without confusing
+                  liquidity with wallet inventory.
+                </p>
+                <div class="pool-composition">
+                  <div class="pool-donut-shell">
+                    <div
+                      id="poolCompositionChart"
+                      class="pool-donut"
+                      aria-label="Pool reserve composition"
+                    ></div>
+                    <div class="pool-donut-center">
+                      <span>Total reserve</span>
+                      <strong id="poolTotalReserve">0.00</strong>
+                      <small>combined pair liquidity</small>
+                    </div>
+                  </div>
+                  <div class="pool-breakdown">
+                    <div class="pool-breakdown-item is-token0">
+                      <span id="token0Label">Token0</span>
+                      <strong id="token0ReserveDisplay">0.00</strong>
+                      <small
+                        ><span id="token0ReserveShare">0.0%</span> of pair
+                        reserve</small
+                      >
+                    </div>
+                    <div class="pool-breakdown-item is-token1">
+                      <span id="token1Label">Token1</span>
+                      <strong id="token1ReserveDisplay">0.00</strong>
+                      <small
+                        ><span id="token1ReserveShare">0.0%</span> of pair
+                        reserve</small
+                      >
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <article class="card capability-card">
+                <p class="section-label">Threshold telemetry</p>
+                <h3 id="thresholdStoryHeadline">Waiting for reserves</h3>
+                <p id="thresholdStoryBody" class="muted">
+                  Once reserves land, this panel explains whether the stop-loss
+                  threshold has crossed and how much room remains.
+                </p>
+                <div class="metric-pair">
+                  <div>
+                    <span class="stat-label">Observed</span>
+                    <strong id="observedPrice">0.00</strong>
+                  </div>
+                  <div>
+                    <span class="stat-label">Threshold distance</span>
+                    <strong id="thresholdDistance">0.00</strong>
+                  </div>
+                  <div>
+                    <span class="stat-label">Readiness</span>
+                    <strong id="triggerReadiness">Waiting</strong>
+                  </div>
+                  <div>
+                    <span class="stat-label">Imbalance</span>
+                    <strong id="imbalanceSummary">0%</strong>
+                  </div>
+                </div>
+              </article>
+
+              <article class="card capability-card">
+                <p class="section-label">Wallet balances</p>
+                <h3>Wallet Inventory</h3>
+                <p class="muted">
+                  Current wallet balances on Sepolia for the connected client
+                  wallet.
+                </p>
+                <div class="wallet-stack">
+                  <div class="metric-line">
+                    <span id="token0BalanceLabel">Token0</span
+                    ><strong id="walletToken0Balance">0</strong>
+                  </div>
+                  <div class="metric-line">
+                    <span id="token1BalanceLabel">Token1</span
+                    ><strong id="walletToken1Balance">0</strong>
+                  </div>
+                </div>
+              </article>
+            </div>
+
+            <section class="pipeline-section">
+              <p class="section-label centered">Visualized order pipeline</p>
+              <div class="pipeline-grid">
+                <article class="pipeline-card">
+                  <span class="pipeline-step">State 01</span>
+                  <h3>Created</h3>
+                  <p>
+                    Transaction submitted and waiting for callback-side
+                    confirmation.
+                  </p>
+                </article>
+                <article class="pipeline-card is-armed">
+                  <span class="pipeline-step">State 02</span>
+                  <h3>Monitoring</h3>
+                  <p>
+                    Reactive deployment is live and listening for the qualifying
+                    pair signal.
+                  </p>
+                </article>
+                <article class="pipeline-card is-triggered">
+                  <span class="pipeline-step">State 03</span>
+                  <h3>Triggered</h3>
+                  <p>
+                    Threshold crossed and execution is expected to move toward
+                    the callback contract.
+                  </p>
+                </article>
+                <article class="pipeline-card is-executed">
+                  <span class="pipeline-step">State 04</span>
+                  <h3>Executed</h3>
+                  <p>
+                    Callback completes the trade and the proof trail captures
+                    the final outcome.
+                  </p>
+                </article>
+              </div>
+            </section>
+          </section>
+
+          <section id="operatorMode" class="view-section hidden">
+            <div class="dashboard-grid">
+              <div class="dashboard-column">
+                <article class="card create-card">
+                  <div class="card-header">
+                    <div>
+                      <p class="section-label">Active strategy</p>
+                      <h2>Create Reactive Order</h2>
+                    </div>
+                    <span class="micro-badge">MVP v1.0</span>
+                  </div>
+
+                  <div class="form-stack">
+                    <label
+                      >Callback address<input
+                        id="callbackAddress"
+                        placeholder="0x..."
+                    /></label>
+                    <label
+                      >Reactive address<input
+                        id="reactiveAddress"
+                        placeholder="0x..."
+                    /></label>
+                    <label
+                      >Pair address<input id="pairAddress" placeholder="0x..."
+                    /></label>
+                    <label
+                      >System contract address<input
+                        id="systemContractAddress"
+                        placeholder="0x..."
+                    /></label>
+                    <label
+                      >Current sell token<input
+                        id="orderSellTokenAddress"
+                        placeholder="Derived from pair + direction"
+                        readonly
+                    /></label>
+                    <div class="split-grid">
+                      <label
+                        >Order amount<input id="amountTokens" value="1"
+                      /></label>
+                      <label
+                        >Threshold<input id="threshold" value="9500"
+                      /></label>
+                    </div>
+                    <div class="split-grid">
+                      <label
+                        >Coefficient<input id="coefficient" value="10000"
+                      /></label>
+                      <label class="checkbox-shell"
+                        ><input id="sellToken0" type="checkbox" checked /> Sell
+                        token0</label
+                      >
+                    </div>
+                  </div>
+
+                  <div class="cta-stack">
+                    <button id="approveButton" class="button subtle">
+                      Approve
+                    </button>
+                    <button id="cancelOrderButton" class="button subtle">
+                      Cancel Current Order
+                    </button>
+                    <button id="fundReactiveButton" class="button subtle">
+                      Fund Reactive Balance
+                    </button>
+                    <button id="createPreviewButton" class="button primary">
+                      Create Order
+                    </button>
+                  </div>
+                </article>
+
+                <article class="card recommendation-card">
+                  <p class="section-label">Protocol recommendation</p>
+                  <h3 id="recoveryHeadline">Waiting for chain state</h3>
+                  <p id="recoveryBody" class="muted">
+                    This summary keeps the next best operator action visible
+                    without exposing internal tooling noise.
+                  </p>
+                  <div class="mini-metrics">
+                    <div>
+                      <span>Threshold gap</span
+                      ><strong id="thresholdGapDiagnostic">0</strong>
+                    </div>
+                    <div>
+                      <span>Allowance hint</span
+                      ><strong id="allowanceHint">Waiting</strong>
+                    </div>
+                    <div>
+                      <span>Next best step</span
+                      ><strong id="orderFlowHint">Waiting</strong>
+                    </div>
+                  </div>
+                </article>
+              </div>
+
+              <div class="dashboard-column wide">
+                <article class="card monitoring-card">
+                  <div class="card-header">
+                    <div>
+                      <p class="section-label">Active monitoring layer</p>
+                      <h2>Live execution surface</h2>
+                    </div>
+                    <button id="renewSessionButton" class="button subtle">
+                      Renew Session
+                    </button>
+                  </div>
+
+                  <div class="status-stage-grid">
+                    <div class="status-stage">
+                      <span class="stat-label">Callback state</span>
+                      <strong id="callbackStateText">No data</strong>
+                    </div>
+                    <div class="status-stage">
+                      <span class="stat-label">Reactive state</span>
+                      <strong id="reactiveStateText">No data</strong>
+                    </div>
+                  </div>
+
+                  <div class="monitor-stream">
+                    <div class="stream-card">
+                      <span class="stream-icon">⚡</span>
+                      <div>
+                        <p class="stream-title">Observed price</p>
+                        <strong id="observedDiagnostic">0</strong>
+                      </div>
+                    </div>
+                    <div class="stream-card">
+                      <span class="stream-icon">◎</span>
+                      <div>
+                        <p class="stream-title">Threshold</p>
+                        <strong id="thresholdDiagnostic">0</strong>
+                      </div>
+                    </div>
+                    <div class="stream-card">
+                      <span class="stream-icon">◌</span>
+                      <div>
+                        <p class="stream-title">Allowance coverage</p>
+                        <strong id="allowanceDisplay">0 / 0</strong>
+                      </div>
+                    </div>
+                    <div class="stream-card">
+                      <span class="stream-icon">◔</span>
+                      <div>
+                        <p class="stream-title">Reactive debt</p>
+                        <strong id="reactiveDebtDisplay">0</strong>
+                      </div>
+                    </div>
+                    <div class="stream-card">
+                      <span class="stream-icon">◍</span>
+                      <div>
+                        <p class="stream-title">Reactive balance</p>
+                        <strong id="reactiveBalanceDisplay">0</strong>
+                      </div>
+                    </div>
+                    <div class="stream-card">
+                      <span class="stream-icon">△</span>
+                      <div>
+                        <p class="stream-title">Debt shortfall</p>
+                        <strong id="reactiveShortfallDisplay">0</strong>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+
+                <article class="card execution-card">
+                  <div class="card-header">
+                    <div>
+                      <p class="section-label">Execution & callback history</p>
+                      <h2>Trigger order execution</h2>
+                    </div>
+                    <span class="micro-badge">Controlled push</span>
+                  </div>
+
+                  <div class="split-grid execution-inputs">
+                    <label
+                      >Input token side<select id="experimentInputToken">
+                        <option value="token0">token0</option>
+                        <option value="token1">token1</option>
+                      </select></label
+                    >
+                    <label
+                      >Transfer amount<input
+                        id="transferAmountTokens"
+                        value="0.02"
+                    /></label>
+                    <label
+                      >Amount0 out<input id="amount0OutTokens" value="0"
+                    /></label>
+                    <label
+                      >Amount1 out<input id="amount1OutTokens" value="0.005"
+                    /></label>
+                  </div>
+
+                  <div class="prediction-surface">
+                    <div class="prediction-copy">
+                      <p class="section-label">Expected outcome</p>
+                      <h3 id="predictionHeadline">
+                        Waiting for current reserves
+                      </h3>
+                      <p id="predictionBody" class="muted">
+                        This estimate predicts whether the next controlled push
+                        should force the order through execution.
+                      </p>
+                    </div>
+                    <div class="prediction-grid">
+                      <div>
+                        <span>Trigger condition</span
+                        ><strong id="triggerCondition">Unknown</strong>
+                      </div>
+                      <div>
+                        <span>Threshold direction</span
+                        ><strong id="thresholdDirection">Unknown</strong>
+                      </div>
+                      <div>
+                        <span>Projected reserve0</span
+                        ><strong id="projectedReserve0">0</strong>
+                      </div>
+                      <div>
+                        <span>Projected reserve1</span
+                        ><strong id="projectedReserve1">0</strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="execution-action-row">
+                    <button id="triggerPreviewButton" class="button accent">
+                      Trigger Demo
+                    </button>
+                    <button
+                      id="manualExecuteButton"
+                      class="button subtle"
+                      type="button"
+                      disabled
+                    >
+                      Manual Execute
+                    </button>
+                  </div>
+                  <p id="manualExecuteHint" class="muted compact-note">
+                    Manual execution becomes available when the threshold is met but Reactive does not continue.
+                  </p>
+                </article>
+
+                <article class="card delivery-card">
+                  <div class="card-header">
+                    <div>
+                      <p class="section-label">Delivery summary</p>
+                      <h2>Proof and observability</h2>
+                    </div>
+                    <div class="card-header-actions">
+                      <button
+                        id="clearEvidenceButton"
+                        class="button subtle"
+                        type="button"
+                      >
+                        Clear evidence
+                      </button>
+                      <span id="deliveryHealthChip" class="health-chip"
+                        >Unknown</span
+                      >
+                    </div>
+                  </div>
+
+                  <div class="checkpoint-grid">
+                    <div class="checkpoint-tile">
+                      <span>Latest pair Sync</span>
+                      <strong id="latestPairSyncBlock">Unknown</strong>
+                    </div>
+                    <div class="checkpoint-tile">
+                      <span>Latest reactive event</span>
+                      <strong id="latestReactiveEventBlock">Unknown</strong>
+                    </div>
+                    <div class="checkpoint-tile">
+                      <span>Latest trigger attempt</span>
+                      <strong id="latestTriggerAttemptBlock">Unknown</strong>
+                    </div>
+                    <div class="checkpoint-tile">
+                      <span>Latest callback execution</span>
+                      <strong id="latestCallbackExecutionBlock">Unknown</strong>
+                    </div>
+                  </div>
+
+                  <div class="delivery-summary">
+                    <h3 id="deliveryHealthHeadline">
+                      Waiting for checkpoint data
+                    </h3>
+                    <p id="deliveryHealthBody" class="muted">
+                      This section tells the client whether chain execution and
+                      Reactive delivery are moving in sync.
+                    </p>
+                  </div>
+
+                  <div class="evidence-grid">
+                    <div>
+                      <p class="section-label">Pair Sync</p>
+                      <ul id="pairEventList" class="signal-list"></ul>
+                    </div>
+                    <div>
+                      <p class="section-label">Reactive</p>
+                      <ul id="reactiveEventList" class="signal-list"></ul>
+                    </div>
+                    <div>
+                      <p class="section-label">Callback</p>
+                      <ul id="callbackEventList" class="signal-list"></ul>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            </div>
+
+            <div class="hidden">
+              <input id="experimentTokenAddress" />
+            </div>
+            <div class="notice" id="errorMessage" hidden></div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <div id="previewModal" class="modal hidden" aria-hidden="true">
+      <div class="modal-backdrop" data-close-modal="true"></div>
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <p class="section-label">Action preview</p>
+            <h2 id="modalTitle">Preview</h2>
+          </div>
+          <button
+            id="closePreviewButton"
+            class="modal-close"
+            type="button"
+            aria-label="Close preview"
+          >
+            ×
+          </button>
+        </div>
+        <p id="modalSummary" class="muted"></p>
+        <ul id="modalChecklist" class="checklist"></ul>
+        <div class="modal-footer">
+          <button id="cancelPreviewButton" class="button subtle">Cancel</button>
+          <button id="confirmPreviewButton" class="button primary">
+            Confirm action
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
