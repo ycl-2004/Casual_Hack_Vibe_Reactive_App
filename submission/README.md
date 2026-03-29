@@ -1,6 +1,7 @@
 # Submission Package
 
 This folder keeps the final presentation assets together for the hackathon submission.
+It is mainly here so the deck, public links, and repo-facing submission notes stay in one place.
 
 ## Public Assets To Keep In Git
 
@@ -11,21 +12,16 @@ This folder keeps the final presentation assets together for the hackathon submi
 ## Local-Only Assets Kept Out Of Git
 
 - `submission/video/Reactive_Stop_Order_MVP_Demo.mov`
-  - the current master recording is about 126 MB, which is over GitHub's normal 100 MB file limit
-  - upload this video to Google Drive, YouTube, or another shareable host, then paste that public link into:
-    - `README.md`
-    - `docs/hackathon-submission-template.md`
-  - current public video link: https://youtu.be/VoBHMhopNMs
+  - the master recording is about 126 MB, so it stays out of Git
+  - public video: https://youtu.be/VoBHMhopNMs
 
-## Final Submission Checks
+## Public Submission Links
 
-Before sending the public repo and form:
+- repository: https://github.com/ycl-2004/Casual_Hack_Vibe_Reactive_App
+- demo video: https://youtu.be/VoBHMhopNMs
 
-1. Push the repo to your own GitHub repository and replace every `TBD` repo URL placeholder.
-2. Upload the demo video and replace every `TBD` video link placeholder.
-3. Confirm the final team member wallet list.
-4. Keep the live transaction hashes and deployed addresses exactly aligned with the final verified run.
+## Notes
 
-Current public repository:
-
-- https://github.com/ycl-2004/Casual_Hack_Vibe_Reactive_App
+- The slide deck is the file that should be shared directly from this folder.
+- The local `.mov` is the high-quality master copy used to publish the public demo link.
+- `README.md` and `docs/hackathon-submission-template.md` should always mirror the same final repo link, video link, wallet list, addresses, and transaction hashes.

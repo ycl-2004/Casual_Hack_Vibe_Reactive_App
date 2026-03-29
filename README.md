@@ -1,10 +1,10 @@
 # Reactive Stop Order MVP
 
-Reactive Stop Order MVP is a professional hackathon demo of cross-chain event-driven stop-loss automation built on Ethereum Sepolia and Reactive Network Lasna.
+Reactive Stop Order MVP is a hackathon project that turns a Uniswap V2 stop-loss flow into an on-chain reactive workflow across Ethereum Sepolia and Reactive Network Lasna.
 
-The system watches a Uniswap V2 pair on Sepolia, detects reserve changes through `Sync` events, evaluates a stop-loss threshold inside a Reactive Contract on Lasna, and automatically calls a destination callback contract on Sepolia to execute the stop order when the condition is met.
+The system watches a Uniswap V2 pair on Sepolia, reacts to reserve changes through `Sync` events, evaluates the threshold inside a Reactive contract on Lasna, and calls back into Sepolia to execute the stop order when the condition is met.
 
-This repository is intentionally focused on one clear, verifiable use case:
+This repository stays focused on one clear, verifiable use case:
 
 - one live stop-loss order at a time
 - one observed Uniswap V2 pair
@@ -18,19 +18,26 @@ If you want the shortest path to understanding or trying the project:
 
 1. Read [Project Summary](#project-summary) and [Architecture](#architecture)
 2. Watch the [demo video](#demo-video)
-3. Run `npm test`
-4. Follow the local run steps in [How To Run Locally](#how-to-run-locally)
-5. Use the full setup guides if you want to rebuild the live environment from scratch
+3. Check the public repo link in [Project Links](#project-links)
+4. Run `npm test`
+5. Follow the local run steps in [How To Run Locally](#how-to-run-locally)
+6. Use the full setup guides if you want to rebuild the live environment from scratch
 
 ## Team Information
 
 - team lead: `Yi-Chen Lin`
 - team wallet address: `Yi-Chen Lin: 0xf47dE1c6226eb740B67F0ca7a0DA933860243B7d`
 
+## Project Links
+
+- public repository: [https://github.com/ycl-2004/Casual_Hack_Vibe_Reactive_App](https://github.com/ycl-2004/Casual_Hack_Vibe_Reactive_App)
+- demo video: [https://youtu.be/VoBHMhopNMs](https://youtu.be/VoBHMhopNMs)
+
 ## Table of Contents
 
 - [Team Information](#team-information)
 - [Quick Start](#quick-start)
+- [Project Links](#project-links)
 - [Project Summary](#project-summary)
 - [Problem Statement](#problem-statement)
 - [Why Reactive Contracts Matter](#why-reactive-contracts-matter)
@@ -61,7 +68,7 @@ The operator:
 8. lets the Reactive contract call back into Sepolia automatically
 9. records final execution state and all transaction hashes for proof
 
-The result is a submission-ready automation story with explicit contract code, deployment scripts, tests, live transaction evidence, and a frontend that makes the full lifecycle visible.
+The result is a compact demo with contract code, deployment scripts, tests, live transaction evidence, and a frontend that makes the whole flow easy to follow.
 
 ## Problem Statement
 
@@ -231,7 +238,7 @@ These token contracts are part of the demo environment and should remain in the 
 
 ## Deployed Contract Addresses
 
-The addresses below come from the currently verified live run captured during this repository session.
+These addresses come from the latest verified live run documented in this repo.
 
 ### Networks
 
